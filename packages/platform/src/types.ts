@@ -105,6 +105,17 @@ export interface UserDoc {
   activeMatchId: string | null;
   /** The player is not taking challenges: no one may send them one (they still show online and chat). */
   notAvailable?: boolean;
+  /**
+   * The account's content class, for scenario-card permissions. 'test' accounts (the owner and the
+   * testers) see every card; 'player' accounts see the free products, plus whatever `entitlements`
+   * adds. Absent on older records: treated as 'player' (see apps/web/src/auth/entitlements.ts).
+   */
+  accountClass?: 'test' | 'player';
+  /**
+   * Product ids (PRODUCTS.id in @asl/content) whose card text this account may read; '*' means all.
+   * Absent, a player account sees only the free products (sk-dl, lma, demo, gen, ...).
+   */
+  entitlements?: string[];
   createdAt: Timestamp;
   lastSeenAt: Timestamp;
   updatedAt: Timestamp;

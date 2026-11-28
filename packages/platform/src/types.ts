@@ -51,6 +51,17 @@ export interface UserDoc {
   betaScenarios?: string[];
   /** The vs-human match this player is in, or null. At most one at a time. */
   activeMatchId: string | null;
+  /**
+   * The account's content class, for scenario-card permissions. 'test' accounts (the owner and the
+   * testers) see every card; 'player' accounts see the free products, plus whatever `entitlements`
+   * adds. Absent on older records: treated as 'player' (see apps/web/src/auth/entitlements.ts).
+   */
+  accountClass?: 'test' | 'player';
+  /**
+   * Product ids (PRODUCTS.id in @asl/content) whose card text this account may read; '*' means all.
+   * Absent, a player account sees only the free products (sk-dl, lma, demo, gen, ...).
+   */
+  entitlements?: string[];
   createdAt: Timestamp;
   lastSeenAt: Timestamp;
   updatedAt: Timestamp;

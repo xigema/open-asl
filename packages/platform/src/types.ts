@@ -178,6 +178,10 @@ export interface MatchDoc {
   undo?: UndoRequest | null;
   /** Computer matches: the side the computer plays and which bot. */
   computer?: { side: string; bot: string };
+  /** A small tournament's table this match is being played on (absent for ordinary games). */
+  tournamentId?: string;
+  tournamentRound?: number;
+  tournamentTable?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   completedAt: Timestamp | null;
@@ -354,5 +358,31 @@ export interface Callables {
     req: { id?: string; title: string; summary: string; body: string; imageURL?: string | null; videoURL?: string | null; status: import('./lobby').AnnouncementDoc['status']; pinned: boolean; publishAt: string };
     res: { id: string };
   };
+  // ---- small tournaments (see ./tournaments): the host runs the bracket from the lobby.
+  createTournament: {
+    req: {
+      name: string;
+      /** 'elim' (single elimination) or 'swiss' (three rounds). Defaults to 'elim'. */
+      format?: import('./tournaments').TournamentFormat;
+      /** Four or eight players. Defaults to four. */
+      size?: import('./tournaments').TournamentSize;
+      /** One scenario per round, round 1 first: 2 or 3 for elimination, 3 for Swiss. */
+      scenarioIds: string[];
+      roundMinutes?: number;
+      rulesetId?: import('./lobby').RulesetId;
+    };
+    res: { tournamentId: string };
+  };
+  joinTournament: { req: { tournamentId: string }; res: { joined: true } };
+  leaveTournament: { req: { tournamentId: string }; res: { left: true } };
+  /** The host closes registration and lays out the first round. A short field is allowed: the empty seats are byes. */
+  startTournament: { req: { tournamentId: string }; res: { started: true } };
+  /** The host opens one table of a round as a Live online match between the two players drawn there. */
+  openTournamentMatch: { req: { tournamentId: string; round: number; table: number }; res: { matchId: string } };
+  /** The host settles a table the engine left undecided: a winner, or (Swiss only) a draw with `winnerUid: null`. */
+  resolveTournamentTable: { req: { tournamentId: string; round: number; table: number; winnerUid: string | null }; res: { resolved: true } };
+  /** Change how long each round stays open, for the round in progress as well as the next ones. */
+  setTournamentRoundMinutes: { req: { tournamentId: string; roundMinutes: number }; res: { roundMinutes: number } };
+  cancelTournament: { req: { tournamentId: string }; res: { cancelled: true } };
 }
 export type CallableName = keyof Callables;

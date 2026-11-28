@@ -154,6 +154,8 @@ service cloud.firestore {
 
     match /news/{id} { allow read: if true; }
     match /leaderboards/{kind} { allow read: if true; }
+    // Player-run tournaments: members read the event and its bracket; every write is a Cloud Function.
+    match /tournaments/{id} { allow read: if member(); allow write: if false; }
     match /tournaments/{id}/{document=**} { allow read: if true; }
   }
 }

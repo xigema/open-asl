@@ -10,6 +10,16 @@ export { sendInvite, respondToInvite } from './invites';
 export { submitAction, claimTimeout, requestUndo, cancelUndo, answerUndo, answerWindow, closeWindow } from './online';
 export { ensurePublicProfile, updatePublicProfile, setAvailability, mirrorPublicProfileStats } from './lobbyProfiles';
 export { createGameListing, scheduleGameListing, withdrawGameListing, startScheduledGame, recordScheduledNoShows, expireOpenListings } from './lobbyListings';
+export {
+  createTournament,
+  joinTournament,
+  leaveTournament,
+  startTournament,
+  openTournamentMatch,
+  resolveTournamentTable,
+  setTournamentRoundMinutes,
+  cancelTournament,
+} from './tournaments';
 export { sendScheduledGameEmails } from './notifications';
 export { sendChatMessage, reportChatMessage, expireChatMessages } from './chat';
 export { closeDisconnectedQuickTables, sweepStalePresence } from './presence';

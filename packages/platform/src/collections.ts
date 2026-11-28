@@ -46,6 +46,10 @@ export const COL = {
   bookingSlots: 'bookingSlots',
   chatReports: 'chatReports',
   chatRateLimits: 'chatRateLimits',
+  /** Small player-run tournaments: one doc per event, with `entries` and `rounds` subcollections. */
+  tournaments: 'tournaments',
+  tournamentEntries: 'entries',
+  tournamentRounds: 'rounds',
 } as const;
 
 /** Action doc ids are zero-padded so a plain orderBy(documentId) replays in order. */

@@ -12,3 +12,4 @@ export * from './aar';
 export * from './superSpectator';
 export * from './season';
 export * from './recording';
+export * from './tournaments';

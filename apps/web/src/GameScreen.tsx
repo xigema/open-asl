@@ -302,6 +302,8 @@ interface Props {
   settingsExtra?: ReactNode;
   /** A commentator's board: their tools on the map (see superSpectator/). */
   ss?: SsScreen;
+  /** A small fixed square in the board's bottom left (a computer opponent's mascot). */
+  corner?: ReactNode;
 }
 
 /** What a commentator's board adds to the screen. */
@@ -454,7 +456,7 @@ function VehicleEntryMp({ hexLabel, destinations, left, check, enter }: {
   );
 }
 
-function GameScreenView({ scenario, session, matchId, viewKey, onQuit, onResolvingChange, slow = false, aside, aar = null, awards = null, quitLabel, players, settingsExtra, ss }: Props) {
+function GameScreenView({ scenario, session, matchId, viewKey, onQuit, onResolvingChange, slow = false, aside, aar = null, awards = null, quitLabel, players, settingsExtra, ss, corner }: Props) {
   const { engine } = session;
   const [fxLevel, setFxLevel] = useFxLevel();
   // The screen shows the game as far as the dice have been revealed (see usePresentation).
@@ -6493,6 +6495,7 @@ function GameScreenView({ scenario, session, matchId, viewKey, onQuit, onResolvi
           checkLos={ss?.checkLos ?? null}
           heat={ss?.heat ?? null}
         />
+        {corner ? <div className="board-corner">{corner}</div> : null}
         {ss?.banner}
         <ErrorBoundary what="the top bar" inline>
           <Hud

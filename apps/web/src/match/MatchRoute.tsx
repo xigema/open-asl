@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query } from 'firebase/firestore';
 import type { Action } from '@asl/engine';
 import type { CzChoice, ScenarioDef } from '@asl/rules';
-import { COL, COMPUTER_AVAILABLE, COMPUTER_NAME, formatLeft, officialProgressFrom, reachedOfficialProgress, type MatchActionDoc, type MatchDoc } from '@asl/platform';
+import { COL, COMPUTER_AVAILABLE, COMPUTER_NAME, botForMatch, formatLeft, officialProgressFrom, reachedOfficialProgress, type MatchActionDoc, type MatchDoc } from '@asl/platform';
 import { useMember } from '../auth/AuthProvider';
 import { Splash } from '../auth/RequireMember';
 import { api, db, errorOf } from '../firebase';
@@ -23,7 +23,8 @@ import type { AarCue } from '../fx/Overlays';
 import { useUndoRequest } from './useUndoRequest';
 import { useDevFixture } from './useDevFixture';
 import { type HotseatLock, usePersistedGame } from './usePersistedGame';
-import { BOT_VERSION, type ComputerSpeed, useComputerOpponent } from '../ai';
+import { botVersion, primeBotVersion, type ComputerSpeed, useComputerOpponent } from '../ai';
+import { BotMascot, type BotMascotState } from './BotMascot';
 import type { Session } from '../game/session';
 import { ChatDock } from '../chat/ChatDock';
 import { SUPPORT_NAME } from '../siteConfig';
@@ -195,11 +196,14 @@ function ComputerMatch({ matchId, match, scenario, actions, runtimeId, onReload 
   const { user } = useMember();
   const navigate = useNavigate();
   const ai = match.computer ?? null;
-  // The computer's moves are recorded with the bot's version and how long it thought.
+  const bot = botForMatch(ai?.bot);
+  // Ask the bot what it runs, once: every move it makes is labelled with that version.
+  useEffect(() => primeBotVersion(bot.endpoint, bot.version), [bot.endpoint, bot.version]);
+  // The computer's moves are recorded with the bot's id, its version and how long it thought.
   const thinkMs = useRef(0);
   const { session: played, writeError, scored, lock } = usePersistedGame(matchId, match, scenario, actions, {
     runtimeId,
-    meta: (a) => (a.side === ai?.side ? { bot: { version: BOT_VERSION, ms: Math.round(thinkMs.current) } } : undefined),
+    meta: (a) => (a.side === ai?.side ? { bot: { id: bot.id, version: botVersion(bot.endpoint, bot.version), ms: Math.round(thinkMs.current) } } : undefined),
   });
   const mySide = Object.keys(match.seats).find((s) => s !== ai?.side) ?? null;
   const [revealing, setRevealing] = useState(false);
@@ -220,12 +224,14 @@ function ComputerMatch({ matchId, match, scenario, actions, runtimeId, onReload 
       // A private window: the choice lasts this visit only.
     }
   };
-  const computer = useComputerOpponent(played, match.scenarioId, match.balance, match.status === 'active' && !lock ? ai : null, { paused: revealing, speed, onMove: (ms) => (thinkMs.current = ms), campaign: match.campaign ?? null });
+  const computer = useComputerOpponent(played, match.scenarioId, match.balance, match.status === 'active' && !lock ? ai : null, { paused: revealing, speed, seed: match.seed, actions, endpoint: bot.endpoint, onMove: (ms) => (thinkMs.current = ms), campaign: match.campaign ?? null });
   const session: Session = { ...played, mySide: match.status === 'active' ? mySide : null, undo: () => {}, canUndo: false, pings: computer.pings };
   if (session.replayError && match.recording) return <Gate title="Saved game unavailable" text={`${session.replayError} Your recording is preserved. Reload to try again.`} />;
   if (session.replayError) return <OutdatedGate matchId={matchId} text={`${session.replayError} ${OLD_RULES}`} canEnd={match.status === 'active'} />;
   const sideName = (s: string | undefined) => (s ? (scenario.sides.find((x) => x.side === s)?.name ?? s) : '');
   const theirTurn = session.engine.currentDecision(session.state)?.owner === ai?.side;
+  // The corner square says whose move it is; the modal below owns any real failure.
+  const mascot: BotMascotState = computer.stalled ? 'stalled' : computer.retrying ? 'reconnecting' : theirTurn ? 'thinking' : 'yours';
   // A season battle may be conceded only from half its Player Turns on (the server checks the recording itself).
   const from = officialProgressFrom(scenario);
   const campaignConcedeFrom = match.campaign && !reachedOfficialProgress({ turn: session.state.turn, attacker: session.state.attacker }, scenario)
@@ -244,7 +250,7 @@ function ComputerMatch({ matchId, match, scenario, actions, runtimeId, onReload 
   };
   return (
     <>
-      <GameScreen scenario={scenario} players={seatNames(match)} session={session} matchId={matchId} onQuit={() => navigate(match.campaign ? '/app/starter-kit/season' : '/app')} quitLabel={match.campaign ? 'Back to the campaign' : undefined} onResolvingChange={setRevealing} slow={speed === 'slow'} aar={aarCue(matchId, match, scored === 'done' || match.status === 'complete', scoreFailure(scored))} awards={myAwards(match, user.uid)} />
+      <GameScreen scenario={scenario} players={seatNames(match)} session={session} matchId={matchId} onQuit={() => navigate(match.campaign ? '/app/starter-kit/season' : '/app')} quitLabel={match.campaign ? 'Back to the campaign' : undefined} onResolvingChange={setRevealing} slow={speed === 'slow'} aar={aarCue(matchId, match, scored === 'done' || match.status === 'complete', scoreFailure(scored))} awards={myAwards(match, user.uid)} corner={!session.state.result && !lock ? <BotMascot state={mascot} /> : null} />
       {!session.state.result && (
         <div className={`online-strip ${computer.thinking ? '' : 'mine'}`}>
           <span>
@@ -289,9 +295,10 @@ function ComputerMatch({ matchId, match, scenario, actions, runtimeId, onReload 
       )}
       {lock && <LockedBoard lock={lock} onReload={lock !== 'ended' || match.result ? onReload : null} />}
       {!lock && computer.stalled && (
-        <Modal title={`${COMPUTER_NAME} could not start`} kicker="Site updated">
-          <p>Open ASL was updated since this page was loaded, and this page can no longer start {COMPUTER_NAME}. Reload the page to pick up the game where you left it.</p>
+        <Modal title={computer.error ? `${bot.name} could not move` : `${bot.name} could not start`} kicker={computer.error ? 'Bot error' : 'Site updated'}>
+          {computer.error ? <p>{bot.name}: {computer.error}</p> : <p>Open ASL was updated since this page was loaded, and this page can no longer start {bot.name}. Reload the page to pick up the game where you left it.</p>}
           <div className="buttons">
+            {computer.error && <button onClick={computer.retry}>Try again</button>}
             <button className="primary" onClick={() => window.location.reload()}>
               Reload the page
             </button>

@@ -54,6 +54,11 @@ listed in [`apps/web/src/audio/sounds/CREDITS.md`](apps/web/src/audio/sounds/CRE
   [Natural Earth](https://www.naturalearthdata.com).
 - The board is drawn with [PixiJS](https://pixijs.com); the app is built with React, Vite and Firebase.
 
+## Computer opponent mascot
+
+The corner mascot of a game against the computer (pps/web/art/mascot/) is the community's
+Q-version 大肥鱼 stickers, used with thanks to their artists.
+
 ## Disclaimer
 
 Open ASL is not affiliated with, sponsored by or endorsed by Multi-Man Publishing or Hasbro. Advanced
